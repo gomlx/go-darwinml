@@ -1,4 +1,8 @@
-# v0.1.13, 2026-11-28
+## v0.1.13, v0.1.12 - 2026/11/28
+
+## v0.1.11 - 2026/11/24
+
+## v0.1.10 - 2026/11/21
 
 - 2026-11-20:
   - Implemented safe concurrent backend finalization and weak tracking for cold objects across both `"mps"` (`compute/mps/{backend,builder,executable,buffer,mps_test}.go`) and `"mlx"` (`compute/mlx/{backend,builder,executable,buffer,mlx_test}.go`):
@@ -17,6 +21,24 @@
   - Updated `"mlx"` and `"mps"` backends for the expanded `DynamicOps` and `DataDependentOps` compliance suites:
     - `compute/mlx`: Added `FusedTopK` (across all sortable dtypes and dynamic shapes with lower-index tie-breaking), `NonZero` (in `"mlx:dynamic"` mode with `#nonzeros_*` dynamic count-axis propagation), XLA start-index clamping (`[0, max(0, dim - sliceSize)]`) and empty-output handling to `Gather`, dynamic-shape execution for `Gather`, `ConvGeneral`, and `ReduceWindow` (including dynamic dimension resolution in `AsStrided`), and unique internal names (`#conv_*`, `#dot_*`) for derived anonymous dynamic axes in `ConvGeneral` and `DotGeneral`.
     - `compute/mps`: Added `FusedTopK` (via `MPSGraph` `bottomKWithSourceTensor:axis:k:name:` and `gatherAlongAxis` with lower-index tie-breaking across all sortable dtypes), plus XLA start-index clamping (`[0, max(0, dim - sliceSize)]`), multi-element window expansion on indexed axes (`sliceSizes[axis] > 1` in `startIndexMap`), and zero-sized output handling to `Gather`.
+
+## v0.1.9 - 2026/11/19
+
+## v0.1.8 - 2026/11/17
+
+## v0.1.7 - 2026/11/15
+
+## v0.1.6 - 2026/11/14
+
+## v0.1.5 - 2026/11/11
+
+## v0.1.4, v0.1.3 - 2026/11/10
+
+## v0.1.2 - 2026/11/08
+
+## v0.1.1 - 2026/11/06
+
+## v0.1.0 - 2026/11/05
 
 - 2026-11-05:
   - Migrated `go-darwinml` to the `github.com/gomlx/compute` backend interface:
