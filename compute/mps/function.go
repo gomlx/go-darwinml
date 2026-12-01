@@ -3530,14 +3530,31 @@ func (f *Function) fusedGelu(node *graphNode, exact bool) (compute.Value, error)
 	return &graphNode{tensor: result, shape: node.shape, owner: f}, nil
 }
 
-func (f *Function) FusedLayerNorm(x compute.Value, axes []int, epsilon float64, gamma, beta compute.Value) (compute.Value, error) {
+func (f *Function) FusedLayerNorm(x, gamma, beta compute.Value, config compute.FusedLayerNormConfig) (compute.Value, error) {
+	if config.RMSNorm {
+		return nil, errors.Wrapf(compute.ErrNotImplemented, "FusedLayerNorm: RMSNorm not yet implemented in MPS backend")
+	}
+	if config.GammaOffset != 0 && gamma != nil {
+		return nil, errors.Wrapf(compute.ErrNotImplemented, "FusedLayerNorm: GammaOffset=%v not supported in MPS backend", config.GammaOffset)
+	}
 	node, err := f.resolveNode(x)
 	if err != nil {
 		return nil, errors.Wrap(err, "FusedLayerNorm")
 	}
+	if config.NormalizationDType != dtypes.InvalidDType && config.NormalizationDType != node.shape.DType {
+		return nil, errors.Wrapf(compute.ErrNotImplemented, "FusedLayerNorm: NormalizationDType %s not supported for %s input in MPS backend", config.NormalizationDType, node.shape.DType)
+	}
 
-	// Normalize negative axes.
+	// Normalize negative axes (empty defaults to last axis).
 	rank := node.shape.Rank()
+	axes := config.Axes
+	if len(axes) == 0 {
+		if rank == 0 {
+			return nil, errors.Errorf("FusedLayerNorm: cannot normalize scalar (rank 0)")
+		}
+		axes = []int{rank - 1}
+	}
+	epsilon := config.Epsilon
 	normalizedAxes := make([]int, len(axes))
 	for i, ax := range axes {
 		if ax < 0 {
