@@ -787,7 +787,7 @@ func TestFusedLayerNorm(t *testing.T) {
 	t.Run("basic", func(t *testing.T) {
 		x := [][]float32{{1, 2, 3, 4}, {5, 6, 7, 8}}
 		got, err := testutil.Exec1(backend, []any{x}, func(f compute.Function, params []compute.Value) (compute.Value, error) {
-			return f.FusedLayerNorm(params[0], []int{-1}, 1e-5, nil, nil)
+			return f.FusedLayerNorm(params[0], nil, nil, compute.FusedLayerNormConfig{Axes: []int{-1}, Epsilon: 1e-5})
 		})
 		if err != nil {
 			t.Fatalf("FusedLayerNorm failed: %+v", err)
@@ -803,7 +803,7 @@ func TestFusedLayerNorm(t *testing.T) {
 		gamma := []float32{2, 2, 2, 2}
 		beta := []float32{1, 1, 1, 1}
 		got, err := testutil.Exec1(backend, []any{x, gamma, beta}, func(f compute.Function, params []compute.Value) (compute.Value, error) {
-			return f.FusedLayerNorm(params[0], []int{-1}, 1e-5, params[1], params[2])
+			return f.FusedLayerNorm(params[0], params[1], params[2], compute.FusedLayerNormConfig{Axes: []int{-1}, Epsilon: 1e-5})
 		})
 		if err != nil {
 			t.Fatalf("FusedLayerNorm with gamma/beta failed: %+v", err)

@@ -1,3 +1,6 @@
+- 2026-12-01:
+  - Updated `FusedLayerNorm` in both `"mlx"` (`compute/mlx/fused.go`) and `"mps"` (`compute/mps/function.go`, `compute/mps/mps_test.go`) to the `compute.FusedLayerNormConfig` signature (returning `compute.ErrNotImplemented` for unsupported `RMSNorm`/`GammaOffset`/`NormalizationDType` options) and bumped `github.com/gomlx/compute` dependency.
+
 ## v0.1.14 - 2026-11-29
 
 ## v0.1.13, v0.1.12 - 2026/11/28
