@@ -1,7 +1,7 @@
 # go-darwinml
 
 [![Documentation](https://img.shields.io/badge/docs-gomlx.github.io-blue.svg)](https://gomlx.github.io/)
-[![Sponsor GoMLX](https://img.shields.io/badge/Sponsor-GoMLX-white?logo=github&style=flat-square)](https://github.com/gomlx/gomlx/blob/main/README.md#-support-the-project)
+[![Sponsor GoMLX](https://img.shields.io/badge/Sponsor-GoMLX-white?logo=github&style=flat-square)](https://github.com/sponsors/gomlx)
 <br/>
 [![Darwin/arm64 Tests](https://github.com/gomlx/go-darwinml/actions/workflows/darwin_tests.yaml/badge.svg)](https://github.com/gomlx/go-darwinml/actions/workflows/darwin_tests.yaml)
 
