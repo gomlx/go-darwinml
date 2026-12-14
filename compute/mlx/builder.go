@@ -9,6 +9,7 @@ import (
 
 	"github.com/gomlx/compute"
 	"github.com/gomlx/compute/notimplemented"
+	"github.com/gomlx/compute/profile"
 	"github.com/gomlx/compute/shapes"
 	"github.com/gomlx/go-darwinml/internal/mlxbridge"
 	"github.com/pkg/errors"
@@ -22,9 +23,44 @@ type Builder struct {
 	backend  *Backend
 	name     string
 	tape     *mlxbridge.Tape
-	mainFn   *Function
-	compiled bool
-	untrack  func()
+	mainFn          *Function
+	compiled        bool
+	untrack         func()
+	annotationStack []any
+	seenAnnotations []profile.NodeAnnotation
+}
+
+// PushAnnotation implements compute.Builder.
+func (b *Builder) PushAnnotation(annotation any) error {
+	if b.backend != nil && b.backend.IsFinalized() {
+		return errors.Wrapf(compute.ErrBackendFinalized, "backend %q: PushAnnotation(%q)", BackendName, b.name)
+	}
+	b.annotationStack = append(b.annotationStack, annotation)
+	if annotation != nil {
+		b.seenAnnotations = profile.AppendAnnotation(b.seenAnnotations, annotation, 0)
+	}
+	return nil
+}
+
+// PopAnnotation implements compute.Builder.
+func (b *Builder) PopAnnotation() error {
+	if b.backend != nil && b.backend.IsFinalized() {
+		return errors.Wrapf(compute.ErrBackendFinalized, "backend %q: PopAnnotation(%q)", BackendName, b.name)
+	}
+	if len(b.annotationStack) == 0 {
+		return errors.Errorf("backend %q: PopAnnotation(%q): annotation stack is empty", BackendName, b.name)
+	}
+	b.annotationStack[len(b.annotationStack)-1] = nil
+	b.annotationStack = b.annotationStack[:len(b.annotationStack)-1]
+	return nil
+}
+
+// CurrentAnnotation implements compute.Builder.
+func (b *Builder) CurrentAnnotation() any {
+	if b == nil || len(b.annotationStack) == 0 {
+		return nil
+	}
+	return b.annotationStack[len(b.annotationStack)-1]
 }
 
 // Verify interface compliance.
@@ -128,5 +164,12 @@ func (b *Builder) Compile() (compute.Executable, error) {
 		inputShapes[i] = p.shape
 	}
 
-	return newExecutable(b.backend, exec, inputNames, inputShapes, outputShapes), nil
+	b.backend.compiledExecCount.Add(1)
+	if len(b.seenAnnotations) > 0 {
+		b.backend.annotatedExecCount.Add(1)
+	}
+	e := newExecutable(b.backend, exec, inputNames, inputShapes, outputShapes)
+	e.name = b.name
+	e.annotations = b.seenAnnotations
+	return e, nil
 }

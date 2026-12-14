@@ -6,8 +6,10 @@ package mlx
 
 import (
 	"sync"
+	"time"
 
 	"github.com/gomlx/compute"
+	"github.com/gomlx/compute/profile"
 	"github.com/gomlx/compute/shapes"
 	"github.com/gomlx/go-darwinml/internal/mlxbridge"
 	"github.com/pkg/errors"
@@ -16,10 +18,12 @@ import (
 // Executable implements compute.Executable for the MLX backend.
 type Executable struct {
 	backend      *Backend
+	name         string
 	exec         *mlxbridge.Exec
 	inputNames   []string
 	inputShapes  []shapes.Shape
 	outputShapes []shapes.Shape
+	annotations  []profile.NodeAnnotation
 	untrack      func()
 	mu           sync.Mutex
 }
@@ -143,7 +147,40 @@ func (e *Executable) Execute(inputs []compute.Buffer, donate []bool, defaultDevi
 		}
 	}
 
+	profSess := e.backend.profileSession.Load()
+	var (
+		profTok       profile.ExecToken
+		profRecording bool
+		profStartNs   int64
+		profStartWall time.Time
+	)
+	if profSess != nil {
+		profTok, profRecording = profSess.BeginExecution(e.name)
+		if profRecording {
+			profStartNs = profSess.NowNs()
+			profStartWall = time.Now()
+		}
+	}
+
 	outHandles, err := e.exec.Execute(inHandles, donateFlags, len(e.outputShapes))
+	if profRecording {
+		durNs := time.Since(profStartWall).Nanoseconds()
+		if err == nil {
+			var outBytes int64
+			for _, s := range e.outputShapes {
+				if s.Ok() && !s.IsDynamic() {
+					outBytes += s.ByteSize()
+				}
+			}
+			profSess.RecordAdHocOp(profile.NodeMeta{
+				ExecName:           e.name,
+				Label:              "MLX.Eval(" + e.name + ")",
+				MultiOutputsShapes: e.outputShapes,
+				Annotations:        e.annotations,
+			}, durNs, durNs, outBytes, profStartNs, 1)
+		}
+		profSess.EndExecution(profTok, durNs, 0)
+	}
 	if err != nil {
 		// If execution failed before C++ consumed donated handles, clean up any remaining handles.
 		for i, d := range donateFlags {

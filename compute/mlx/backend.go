@@ -9,8 +9,10 @@ package mlx
 import (
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/gomlx/compute"
+	"github.com/gomlx/compute/profile"
 	"github.com/gomlx/compute/shapes"
 	"github.com/gomlx/compute/support/xsync"
 	"github.com/gomlx/go-darwinml/internal/mlxbridge"
@@ -31,6 +33,10 @@ type Backend struct {
 	lifecycle      xsync.Lifecycle
 	execTracker    xsync.WeakTracker[Executable]
 	builderTracker xsync.WeakTracker[Builder]
+
+	profileSession     atomic.Pointer[profile.Session]
+	compiledExecCount  atomic.Int64
+	annotatedExecCount atomic.Int64
 }
 
 // Verify interface compliance.
