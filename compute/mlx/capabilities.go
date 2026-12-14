@@ -174,4 +174,10 @@ var baseCapabilities = compute.Capabilities{
 		compute.RNGThreeFry: true,
 	},
 	DefaultRNGAlgorithm: compute.RNGThreeFry,
+	Profiling: compute.ProfilingCapabilities{
+		Annotations:   true,
+		RuntimeToggle: true,
+		OpTimers:      true,
+		Timeline:      true,
+	},
 }

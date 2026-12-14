@@ -8,9 +8,11 @@ import (
 	"runtime"
 	"sort"
 	"sync"
+	"time"
 	"unsafe"
 
 	"github.com/gomlx/compute"
+	"github.com/gomlx/compute/profile"
 	"github.com/gomlx/compute/shapes"
 	"github.com/gomlx/go-darwinml/internal/bridge"
 	"github.com/pkg/errors"
@@ -40,11 +42,13 @@ func (p *pingPongPool) destroyAllLocked() {
 // Executable implements compute.Executable for the MPS backend.
 type Executable struct {
 	backend              *Backend
+	name                 string
 	exec                 *bridge.Exec
 	inputNames           []string
 	inputShapes          []shapes.Shape
 	outputShapes         []shapes.Shape
 	nonZeroOutputIndices []int
+	annotations          []profile.NodeAnnotation
 	pool                 *pingPongPool
 	cleanup              runtime.Cleanup
 	untrack              func()
@@ -179,11 +183,44 @@ func (e *Executable) executeLocked(inputs []compute.Buffer, donate []bool, defau
 				Shape:  dims,
 			}
 		}
+		profSess := e.backend.profileSession.Load()
+		var (
+			profTok       profile.ExecToken
+			profRecording bool
+			profStartNs   int64
+			profStartWall time.Time
+		)
+		if profSess != nil {
+			profTok, profRecording = profSess.BeginExecution(e.name)
+			if profRecording {
+				profStartNs = profSess.NowNs()
+				profStartWall = time.Now()
+			}
+		}
 		if err := e.exec.Execute(execInputs, execOutputs); err != nil {
+			if profRecording {
+				profSess.EndExecution(profTok, time.Since(profStartWall).Nanoseconds(), 0)
+			}
 			for _, outBuf := range outputBuffers {
 				_ = outBuf.Finalize()
 			}
 			return nil, errors.Wrap(err, "Execute")
+		}
+		if profRecording {
+			durNs := time.Since(profStartWall).Nanoseconds()
+			var outBytes int64
+			for _, s := range e.outputShapes {
+				if s.Ok() && !s.IsDynamic() {
+					outBytes += s.ByteSize()
+				}
+			}
+			profSess.RecordAdHocOp(profile.NodeMeta{
+				ExecName:           e.name,
+				Label:              "MPSGraph.Execute(" + e.name + ")",
+				MultiOutputsShapes: e.outputShapes,
+				Annotations:        e.annotations,
+			}, durNs, durNs, outBytes, profStartNs, 1)
+			profSess.EndExecution(profTok, durNs, 0)
 		}
 	}
 

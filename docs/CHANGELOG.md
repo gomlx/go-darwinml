@@ -1,3 +1,9 @@
+## Unreleased
+
+- 2026-12-14:
+  - `compute/mps`, `compute/mlx`:
+    - Implemented experimental `Builder.{PushAnnotation,PopAnnotation,CurrentAnnotation}` and `profile.BackendProfiler` (`Capabilities.Profiling`: `Annotations`, `RuntimeToggle`, `OpTimers`, `Timeline`), recording execution-level spans and Builder annotations into `compute/profile`.
+
 ## v0.1.20 - 2026-12-13
 
 ## v0.1.19 - 2026-12-07

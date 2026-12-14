@@ -8,8 +8,10 @@ package mps
 
 import (
 	"sync"
+	"sync/atomic"
 
 	"github.com/gomlx/compute"
+	"github.com/gomlx/compute/profile"
 	"github.com/gomlx/compute/shapes"
 	"github.com/gomlx/compute/support/xsync"
 	"github.com/gomlx/go-darwinml/internal/bridge"
@@ -36,6 +38,10 @@ type Backend struct {
 	poolMu   sync.Mutex
 	pools    map[*pingPongPool]struct{}
 	execStep uint64
+
+	profileSession     atomic.Pointer[profile.Session]
+	compiledExecCount  atomic.Int64
+	annotatedExecCount atomic.Int64
 }
 
 // Verify interface compliance.
