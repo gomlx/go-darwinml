@@ -3,7 +3,7 @@ module github.com/gomlx/go-darwinml
 go 1.27
 
 require (
-	github.com/gomlx/compute v0.1.45
+	github.com/gomlx/compute v0.1.46-0.20261218132420-3f6194cb4d40
 	github.com/pkg/errors v0.9.1
 )
 
