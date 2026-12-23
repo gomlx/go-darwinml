@@ -187,30 +187,17 @@ func (f *Function) gatherEmbeddingLookup(
 		return nil, false
 	}
 
-	// Use gatherAlongAxis — indices and operand now have the same rank.
-	result, err := f.ctx().GatherAlongAxis(operandNode.tensor, idxTensor, gatherAxis)
-	if err != nil {
+	// MPSGraph's gatherAlongAxis only honors axis 0: for other axes it gathers
+	// along axis 0 regardless of the axis argument (observed on current
+	// macOS/MPSGraph; it made PP-OCRv6 det numerically wrong, issue #20). Leave
+	// those to gatherGeneral, which decomposes into exact gatherND semantics.
+	if gatherAxis != 0 {
 		return nil, false
 	}
 
-	// After gatherAlongAxis, the result has the gathered dimension at gatherAxis.
-	// For the output, batch dims should come first. If gatherAxis > 0, we need
-	// to transpose the gatherAxis to position 0, then reshape to output shape.
-	if gatherAxis > 0 {
-		// Build permutation: move gatherAxis to front, keep rest in order.
-		perm := make([]int, operandRank)
-		perm[0] = gatherAxis
-		idx := 1
-		for i := range operandRank {
-			if i != gatherAxis {
-				perm[idx] = i
-				idx++
-			}
-		}
-		result, err = f.ctx().Transpose(result, perm)
-		if err != nil {
-			return nil, false
-		}
+	result, err := f.ctx().GatherAlongAxis(operandNode.tensor, idxTensor, 0)
+	if err != nil {
+		return nil, false
 	}
 
 	// Reshape to the expected output shape.

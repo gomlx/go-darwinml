@@ -6,6 +6,12 @@
 
 ## Unreleased
 
+- 2026-12-23:
+  - `compute/mps`: Route gather operations along non-zero axes to the exact
+    gatherND decomposition: MPSGraph's `gatherAlongAxis` gathers along axis 0
+    regardless of the axis argument, which made nearest-neighbor `Resize`
+    numerically wrong (issue #20).
+
 - 2026-12-14:
   - `compute/mps`, `compute/mlx`:
     - Implemented experimental `Builder.{PushAnnotation,PopAnnotation,CurrentAnnotation}` and `profile.BackendProfiler` (`Capabilities.Profiling`: `Annotations`, `RuntimeToggle`, `OpTimers`, `Timeline`), recording execution-level spans and Builder annotations into `compute/profile`.
