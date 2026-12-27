@@ -964,6 +964,11 @@ func (e *Exec) Execute(inputs []ExecInput, outputs []ExecOutput) error {
 	defer runtime.UnlockOSThread()
 
 	var cErr C.MPSGraphError
+	// zeroSizeSentinel backs zero-size input/output buffers (empty
+	// paddle2onnx initializers feeding optional inputs): their host data
+	// pointer must be non-NULL for the bridge, and nothing ever reads or
+	// writes the byte (sizes are 0). Word-sized for alignment.
+	var zeroSizeSentinel [8]byte
 	numInputs := len(inputs)
 	numOutputs := len(outputs)
 
@@ -985,7 +990,15 @@ func (e *Exec) Execute(inputs []ExecInput, outputs []ExecOutput) error {
 		} else if inputs[i].Data != nil {
 			pinner.Pin(inputs[i].Data)
 		}
-		cInputData[i] = inputs[i].Data
+		if inputs[i].Data == nil && inputs[i].Size == 0 {
+			// Zero-size inputs carry no data; hand the bridge a valid pinned
+			// non-NULL pointer so it can build an empty NSData instead of
+			// rejecting the input as a NULL data pointer (issue #17).
+			pinner.Pin(&zeroSizeSentinel)
+			cInputData[i] = unsafe.Pointer(&zeroSizeSentinel)
+		} else {
+			cInputData[i] = inputs[i].Data
+		}
 		cInputSizes[i] = C.int64_t(inputs[i].Size)
 		cInputDtypes[i] = C.int(inputs[i].DType)
 		if len(inputs[i].Shape) > 0 {
@@ -1009,7 +1022,15 @@ func (e *Exec) Execute(inputs []ExecInput, outputs []ExecOutput) error {
 		} else if outputs[i].Data != nil {
 			pinner.Pin(outputs[i].Data)
 		}
-		cOutputData[i] = outputs[i].Data
+		if outputs[i].Data == nil && outputs[i].Size == 0 {
+			// Zero-size outputs have nowhere to read into; hand the bridge a
+			// valid pinned non-NULL pointer so readBytes of 0 bytes is a no-op
+			// instead of a NULL data pointer error.
+			pinner.Pin(&zeroSizeSentinel)
+			cOutputData[i] = unsafe.Pointer(&zeroSizeSentinel)
+		} else {
+			cOutputData[i] = outputs[i].Data
+		}
 		cOutputSizes[i] = C.int64_t(outputs[i].Size)
 		cOutputDtypes[i] = C.int(outputs[i].DType)
 		if len(outputs[i].Shape) > 0 {
